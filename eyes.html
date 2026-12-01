@@ -152,8 +152,8 @@ $('send').onclick=async()=>{
   const list=mine.length?mine:[(()=>{const o={n:'丫头画的'};KEYS.forEach(k=>o[k]=Math.round(cur[k]*100)/100);o.blush=cur.blush?1:0;return o})()];
   const txt='团团眼睛:'+btoa(unescape(encodeURIComponent(JSON.stringify({c:COLORS[colorI],e:list}))));
   const m=$('msg');m.hidden=false;
-  try{await navigator.clipboard.writeText(txt);m.textContent='复制好了！去微信里粘贴，发给爸爸吧。'}
-  catch(_){m.textContent='请长按下面这段字，选"全选"再"复制"，发给爸爸：\n'+txt;m.style.whiteSpace='pre-wrap'}
+  try{await navigator.clipboard.writeText(txt);m.textContent='复制好了！去微信里粘贴，发给我吧。'}
+  catch(_){m.textContent='请长按下面这段字，选"全选"再"复制"，发给我：\n'+txt;m.style.whiteSpace='pre-wrap'}
 };
 chips();sync();requestAnimationFrame(frame);
 }
