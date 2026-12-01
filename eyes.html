@@ -1,0 +1,162 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1">
+<title>给团团画眼睛</title>
+<style>
+/* VOICE: 给 7 岁小朋友玩的，字大、按钮大、说法简单
+   IDEA: 团团真实的脸，小朋友亲手给它"画"眼睛
+   PICTURE: 大大的团团脸，两块圆屏里的眼睛随着手指变化
+   COLOUR and TYPE: 蜜桃外壳、深色面罩、冰蓝眼睛；系统圆润中文字体
+   LAYOUT: 脸在最上面；下面是"选一个表情"、"自己调"、"我的表情"、"发给爸爸" */
+:root{--bg:#FFF4EC;--card:#fff;--ink:#3b2a2a;--soft:#866b62;--line:#f3d9ca;--acc:#ff8a7a;--mint:#5FB8A2;--peach:#F9D9C8}
+@media(prefers-color-scheme:dark){:root{--bg:#1c1622;--card:#271f2e;--ink:#f6ebe6;--soft:#c9b6ae;--line:#3d3247}}
+*{box-sizing:border-box;min-width:0;-webkit-tap-highlight-color:transparent}
+body{margin:0;background:var(--bg);color:var(--ink);font:18px/1.5 "PingFang SC","Microsoft YaHei",system-ui,sans-serif;overflow-x:hidden}
+main{max-width:760px;margin:0 auto;padding:16px 14px 40px}
+h1{font-size:clamp(32px,9vw,48px);line-height:1.05;margin:4px 0 0;font-weight:800}
+.sub{color:var(--soft);margin:4px 0 0}
+.face{margin:14px auto 0;background:radial-gradient(120% 100% at 50% 0%,#ffeee4,var(--peach));border-radius:46% 46% 40% 40%/40% 40% 34% 34%;padding:clamp(28px,8vw,52px) clamp(14px,5vw,40px) clamp(30px,7vw,52px);box-shadow:0 16px 34px -20px #a0644a;cursor:pointer;user-select:none}
+.visor{background:linear-gradient(#2a2433,#16131c);border-radius:999px;padding:clamp(12px,3.5vw,22px) clamp(16px,5vw,40px);display:flex;justify-content:center;gap:clamp(10px,4vw,34px)}
+.scr{width:min(36vw,220px);aspect-ratio:1;border-radius:50%;overflow:hidden;background:#0d0b11;box-shadow:0 0 0 4px #0b0a0e,0 0 0 6px #3b3346}
+.scr canvas{width:100%;height:100%;display:block}
+.cheeks{display:flex;justify-content:space-between;padding:10px 6% 0}
+.ck{width:clamp(40px,11vw,60px);height:clamp(18px,5vw,26px);border-radius:50%;background:#F59A98;opacity:.2;transition:opacity .3s,box-shadow .3s}
+.ck.on{opacity:1;box-shadow:0 0 18px 4px #f59a98aa}
+h2{font-size:22px;margin:22px 0 8px}
+.row{display:flex;flex-wrap:wrap;gap:10px}
+button{font:inherit;font-size:18px;color:var(--ink);background:var(--card);border:3px solid var(--line);border-radius:999px;min-height:52px;padding:6px 18px;cursor:pointer}
+button:active{transform:scale(.95)}
+button[aria-pressed=true]{background:var(--acc);border-color:var(--acc);color:#fff}
+button.big{background:var(--mint);border-color:var(--mint);color:#fff;font-weight:700}
+.card{background:var(--card);border:2px solid var(--line);border-radius:24px;padding:14px 16px}
+.sl{display:grid;grid-template-columns:5.2em minmax(0,1fr) 5.2em;align-items:center;gap:8px;margin:6px 0;font-size:16px}
+.sl span:last-child{text-align:right}
+input[type=range]{width:100%;height:36px;accent-color:var(--acc)}
+.dots{display:flex;gap:12px;flex-wrap:wrap;margin-top:8px}
+.dot{width:52px;height:52px;border-radius:50%;padding:0;border:4px solid var(--line)}
+.dot[aria-pressed=true]{border-color:var(--ink);background-clip:padding-box}
+input[type=text]{font:inherit;font-size:18px;border:3px solid var(--line);border-radius:16px;padding:8px 12px;width:100%;background:var(--card);color:var(--ink)}
+.msg{background:var(--card);border:2px dashed var(--acc);border-radius:18px;padding:12px;margin-top:10px;word-break:break-all;font-size:14px;color:var(--soft)}
+.tip{color:var(--soft);font-size:15px;margin:6px 0 0}
+</style>
+</head>
+<body>
+<main>
+<h1>给团团画眼睛</h1>
+<p class="sub">点一点团团的脸，它会眨眼睛哦。</p>
+<div class="face" id="face" aria-label="团团的脸，点一下会眨眼">
+  <div class="visor"><div class="scr"><canvas id="eL" width="240" height="240"></canvas></div><div class="scr"><canvas id="eR" width="240" height="240"></canvas></div></div>
+  <div class="cheeks"><div class="ck" id="ckL"></div><div class="ck" id="ckR"></div></div>
+</div>
+
+<h2>1. 选一个表情</h2>
+<div class="row" id="exprs"></div>
+
+<h2>2. 自己来调一调</h2>
+<div class="card">
+  <div id="sliders"></div>
+  <div class="row" style="margin-top:6px"><button id="blush">脸红红</button><button id="again">变回原来的样子</button></div>
+  <p class="tip" style="margin-top:12px">眼睛的颜色</p>
+  <div class="dots" id="dots"></div>
+</div>
+
+<h2>3. 存成我的表情</h2>
+<div class="card">
+  <input type="text" id="name" maxlength="8" placeholder="给这个表情起个名字，比如：好饿">
+  <div class="row" style="margin-top:10px"><button class="big" id="saveBtn">存起来</button></div>
+  <p class="tip" id="savedTip"></p>
+</div>
+
+<h2>4. 发给爸爸</h2>
+<div class="card">
+  <p class="tip" style="margin-top:0">点下面的按钮，再到微信里粘贴发给爸爸，爸爸就能把你画的眼睛放进真的团团里。</p>
+  <div class="row" style="margin-top:10px"><button class="big" id="send">复制我的表情</button></div>
+  <div class="msg" id="msg" hidden></div>
+</div>
+</main>
+<script>
+{
+const $=id=>document.getElementById(id);
+const BASE=[
+ {n:"平常",w:110,h:110,r:55,dx:0,dy:0,top:0,tilt:0,bot:0,blush:0},
+ {n:"开心",w:122,h:104,r:52,dx:0,dy:-6,top:0,tilt:0,bot:.52,blush:0},
+ {n:"认真听",w:118,h:124,r:59,dx:0,dy:-8,top:0,tilt:0,bot:0,blush:0},
+ {n:"困了",w:114,h:100,r:50,dx:0,dy:10,top:.56,tilt:-6,bot:.08,blush:0},
+ {n:"害羞",w:100,h:94,r:47,dx:16,dy:16,top:.18,tilt:4,bot:.28,blush:1},
+ {n:"惊讶",w:96,h:134,r:48,dx:0,dy:-4,top:0,tilt:0,bot:0,blush:0},
+ {n:"想一想",w:104,h:100,r:50,dx:-22,dy:-26,top:.16,tilt:8,bot:0,blush:0},
+ {n:"难过",w:108,h:100,r:50,dx:0,dy:12,top:.32,tilt:16,bot:0,blush:0}];
+const COLORS=["#9ee9f7","#ffd36e","#ff9ec7","#a7f0a0","#c9a8ff","#ffffff"];
+// 孩子看得懂的滑块：左边、右边各一个说法
+const SL=[["w","窄窄的","宽宽的",60,170,1],["h","扁扁的","高高的",30,170,1],["r","方方的","圆圆的",0,90,1],["dx","往左看","往右看",-50,50,1],["dy","往上看","往下看",-50,50,1],["top","睁大眼","眯眯眼",0,.8,.01],["bot","不笑","笑弯弯",0,.7,.01],["tilt","生气","委屈",-25,25,1]];
+let mine=[];try{mine=JSON.parse(localStorage.getItem('tt-kid-eyes')||'[]')}catch(_){}
+let colorI=0;try{colorI=+(localStorage.getItem('tt-kid-color')||0)||0}catch(_){}
+const store=()=>{try{localStorage.setItem('tt-kid-eyes',JSON.stringify(mine));localStorage.setItem('tt-kid-color',colorI)}catch(_){}};
+let base=BASE[0],cur={...base},sel=0;
+
+// 渲染（和固件同一套算法）
+const S=240,C=120,BG=[13,11,17];const sat=x=>x<0?0:x>1?1:x;
+const ctxL=$('eL').getContext('2d'),ctxR=$('eR').getContext('2d'),imL=ctxL.createImageData(S,S),imR=ctxR.createImageData(S,S);
+const rgb=h=>[1,3,5].map(i=>parseInt(h.substr(i,2),16));
+function sdBox(px,py,hw,hh,r){const qx=Math.abs(px)-hw+r,qy=Math.abs(py)-hh+r;return Math.hypot(Math.max(qx,0),Math.max(qy,0))+Math.min(Math.max(qx,qy),0)-r}
+function render(im,p,mirror,blink,EYE){
+  const d=im.data,w=p.w/2,h=Math.max(2,p.h*blink)/2,r=Math.min(p.r,w,h);
+  const cx=C+p.dx,cy=C+p.dy+(p.h-p.h*blink)*0.5*0.35;
+  const tan=Math.tan(p.tilt*Math.PI/180)*(mirror?-1:1),topY=cy-h+p.top*2*h;
+  const Rb=w*1.15,bcy=cy+h-p.bot*2*h+Rb,hx=cx-w*.38*(mirror?-1:1),hy=cy-h*.42,hr=Math.max(3,w*.13);
+  for(let y=0;y<S;y++)for(let x=0;x<S;x++){
+    const px=x+.5-cx,py=y+.5-cy;let a=sat(.5-sdBox(px,py,w,h,r));
+    if(a>0&&p.top>0)a*=sat((y+.5-(topY+tan*(x+.5-cx)))+.5);
+    if(a>0&&p.bot>0)a*=sat(Math.hypot(x+.5-cx,y+.5-bcy)-Rb+.5);
+    const hl=a>0?sat(.5-(Math.hypot(x+.5-hx,y+.5-hy)-hr))*a:0,i=(y*S+x)*4;
+    for(let k=0;k<3;k++){const v=BG[k]+(EYE[k]-BG[k])*a;d[i+k]=v+(255-v)*hl*.9}d[i+3]=255;
+  }
+}
+// 动画：显示值追着 cur 走
+let show={...cur},blinkAt=-1,nextBlink=1.5,gaze={x:0,y:0},gt={x:0,y:0},nextGaze=2;
+const KEYS=["w","h","r","dx","dy","top","bot","tilt"];
+function frame(){
+  const now=performance.now()/1000;
+  for(const k of KEYS)show[k]+=(cur[k]-show[k])*.22;
+  let blink=1;if(now>nextBlink&&blinkAt<0){blinkAt=now;nextBlink=now+2.5+Math.random()*3}
+  if(blinkAt>=0){const u=(now-blinkAt)/.18;if(u>=1)blinkAt=-1;else blink=Math.max(.06,Math.abs(1-2*u))}
+  if(now>nextGaze){gt={x:(Math.random()-.5)*16,y:(Math.random()-.5)*10};nextGaze=now+1.5+Math.random()*3}
+  gaze.x+=(gt.x-gaze.x)*.2;gaze.y+=(gt.y-gaze.y)*.2;
+  const p={...show,dx:show.dx+gaze.x,dy:show.dy+gaze.y},E=rgb(COLORS[colorI]);
+  render(imL,p,false,blink,E);render(imR,p,true,blink,E);ctxL.putImageData(imL,0,0);ctxR.putImageData(imR,0,0);
+  requestAnimationFrame(frame);
+}
+// 界面
+function chips(){
+  const all=[...BASE.map((o,i)=>({o,k:'b'+i})),...mine.map((o,i)=>({o,k:'m'+i}))];
+  $('exprs').innerHTML=all.map(({o,k})=>`<button data-k="${k}" aria-pressed="${k===sel}">${k[0]==='m'?'我的：':''}${esc(o.n)}</button>`).join('');
+}
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+$('exprs').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;sel=b.dataset.k;
+  base=sel[0]==='b'?BASE[+sel.slice(1)]:mine[+sel.slice(1)];cur={...base};sync();chips()});
+$('sliders').innerHTML=SL.map(([k,a,b,mi,ma,st])=>`<div class="sl"><span>${a}</span><input type="range" id="s_${k}" min="${mi}" max="${ma}" step="${st}" aria-label="${a}到${b}"><span>${b}</span></div>`).join('');
+SL.forEach(([k])=>$('s_'+k).addEventListener('input',e=>{cur[k]=+e.target.value}));
+function sync(){SL.forEach(([k])=>$('s_'+k).value=cur[k]);$('blush').setAttribute('aria-pressed',!!cur.blush);$('ckL').classList.toggle('on',!!cur.blush);$('ckR').classList.toggle('on',!!cur.blush)}
+$('blush').onclick=()=>{cur.blush=cur.blush?0:1;sync()};
+$('again').onclick=()=>{cur={...base};sync()};
+$('dots').innerHTML=COLORS.map((c,i)=>`<button class="dot" style="background:${c}" data-i="${i}" aria-label="颜色${i+1}" aria-pressed="${i===colorI}"></button>`).join('');
+$('dots').addEventListener('click',e=>{const b=e.target.closest('.dot');if(!b)return;colorI=+b.dataset.i;store();$('dots').querySelectorAll('.dot').forEach(x=>x.setAttribute('aria-pressed',x===b))});
+$('face').onclick=()=>{blinkAt=performance.now()/1000};
+$('saveBtn').onclick=()=>{const n=($('name').value||'').trim()||('我的表情'+(mine.length+1));
+  const o={n:n.slice(0,8)};KEYS.forEach(k=>o[k]=Math.round(cur[k]*100)/100);o.blush=cur.blush?1:0;
+  if(mine.length>=8)mine.shift();mine.push(o);store();sel='m'+(mine.length-1);base=o;chips();$('name').value='';
+  $('savedTip').textContent='存好啦！上面多了一个"我的："按钮。'};
+$('send').onclick=async()=>{
+  const list=mine.length?mine:[(()=>{const o={n:'丫头画的'};KEYS.forEach(k=>o[k]=Math.round(cur[k]*100)/100);o.blush=cur.blush?1:0;return o})()];
+  const txt='团团眼睛:'+btoa(unescape(encodeURIComponent(JSON.stringify({c:COLORS[colorI],e:list}))));
+  const m=$('msg');m.hidden=false;
+  try{await navigator.clipboard.writeText(txt);m.textContent='复制好了！去微信里粘贴，发给爸爸吧。'}
+  catch(_){m.textContent='请长按下面这段字，选"全选"再"复制"，发给爸爸：\n'+txt;m.style.whiteSpace='pre-wrap'}
+};
+chips();sync();requestAnimationFrame(frame);
+}
+</script>
+</body>
+</html>
